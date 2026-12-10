@@ -108,6 +108,7 @@ class BluetoothAudioSessionControl {
         return false;
     }
 
+#ifndef DISABLE_QTI_HOOKS  // TARGET_DISABLE_QTI_HOOKS: keep the AOSP layout/behaviour
     /***
      * The control API for the bluetooth_audio module to get current
      * LE audio connection map
@@ -127,6 +128,7 @@ class BluetoothAudioSessionControl {
         return AudioConfiguration(LeAudioConfiguration{});
     }
 
+#endif
     static bool SuspendStream(const SessionType& session_type) {
         std::shared_ptr<BluetoothAudioSession> session_ptr =
                 BluetoothAudioSessionInstance::GetSessionInstance(session_type);

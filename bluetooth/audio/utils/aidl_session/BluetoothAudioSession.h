@@ -101,6 +101,7 @@ struct PortStatusCallbacks {
      * @param: allowed - indicates if low latency mode is allowed
      ***/
     std::function<void(uint16_t cookie, bool allowed)> low_latency_mode_allowed_cb_;
+#ifndef DISABLE_QTI_HOOKS  // TARGET_DISABLE_QTI_HOOKS: keep the AOSP layout/behaviour
     /***
      * soft_audio_configuration_changed_cb_ - when the Bluetooth stack change
      * the streamMap during the streaming, the BluetoothAudioProvider will invoke
@@ -108,6 +109,7 @@ struct PortStatusCallbacks {
      * @param: cookie - indicates which bluetooth_audio output should handle
      ***/
     std::function<void(uint16_t cookie)> soft_audio_configuration_changed_cb_;
+#endif
 };
 
 class BluetoothAudioSession {
@@ -164,12 +166,14 @@ class BluetoothAudioSession {
      ***/
     const AudioConfiguration GetAudioConfig();
 
+#ifndef DISABLE_QTI_HOOKS  // TARGET_DISABLE_QTI_HOOKS: keep the AOSP layout/behaviour
     /***
      * The control function is for the bluetooth_audio module to get the current
      * LE audio connection map
      ***/
     const AudioConfiguration GetLeAudioConnectionMap();
 
+#endif
     /***
      * The report function is used to report that the Bluetooth stack has notified
      * the audio configuration changed, and will invoke
@@ -223,11 +227,15 @@ class BluetoothAudioSession {
     std::unique_ptr<DataMQ> data_mq_;
     // audio data configuration for both software and offloading
     std::unique_ptr<AudioConfiguration> audio_config_;
+#ifndef DISABLE_QTI_HOOKS  // TARGET_DISABLE_QTI_HOOKS: keep the AOSP layout/behaviour
     std::unique_ptr<AudioConfiguration> leaudio_connection_map_;
+#endif
     std::vector<LatencyMode> latency_modes_;
     bool low_latency_allowed_ = true;
+#ifndef DISABLE_QTI_HOOKS  // TARGET_DISABLE_QTI_HOOKS: keep the AOSP layout/behaviour
     // saving those steaming state based on the session_type
     bool is_streaming_ = false;
+#endif
 
     // saving those registered bluetooth_audio's callbacks
     std::unordered_map<uint16_t, std::shared_ptr<struct PortStatusCallbacks>> observers_;

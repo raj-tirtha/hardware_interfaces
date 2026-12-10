@@ -87,7 +87,9 @@ void BluetoothAudioSession::OnSessionStarted(const std::shared_ptr<IBluetoothAud
         LOG(ERROR) << __func__ << " - SessionType=" << toString(session_type_)
                    << " MqDescriptor Invalid";
         audio_config_ = nullptr;
+#ifndef DISABLE_QTI_HOOKS  // TARGET_DISABLE_QTI_HOOKS: keep the AOSP layout/behaviour
         leaudio_connection_map_ = nullptr;
+#endif
     } else {
         stack_iface_ = stack_iface;
         latency_modes_ = latency_modes;
@@ -95,7 +97,9 @@ void BluetoothAudioSession::OnSessionStarted(const std::shared_ptr<IBluetoothAud
                   << " - All LatencyModes=" << toString(latency_modes)
                   << ", AudioConfiguration=" << audio_config.toString();
         ReportSessionStatus();
+#ifndef DISABLE_QTI_HOOKS  // TARGET_DISABLE_QTI_HOOKS: keep the AOSP layout/behaviour
         is_streaming_ = false;
+#endif
     }
 }
 
@@ -104,7 +108,9 @@ void BluetoothAudioSession::OnSessionEnded() {
     bool toggled = IsSessionReadyInternal();
     LOG(INFO) << __func__ << " - SessionType=" << toString(session_type_);
     audio_config_ = nullptr;
+#ifndef DISABLE_QTI_HOOKS  // TARGET_DISABLE_QTI_HOOKS: keep the AOSP layout/behaviour
     leaudio_connection_map_ = nullptr;
+#endif
     stack_iface_ = nullptr;
     UpdateDataPath(nullptr);
     if (com::android::btaudio::hal::flags::leaudio_sw_offload() &&
@@ -116,7 +122,13 @@ void BluetoothAudioSession::OnSessionEnded() {
             A2dpSwOffloadInstance::releaseSwOffload();
         }
     }
+#ifndef DISABLE_QTI_HOOKS  // TARGET_DISABLE_QTI_HOOKS: keep the AOSP layout/behaviour
     is_streaming_ = false;
+#else
+    if (toggled) {
+        ReportSessionStatus();
+    }
+#endif
 }
 
 /***
@@ -366,6 +378,7 @@ const AudioConfiguration BluetoothAudioSession::GetAudioConfig() {
     return *audio_config_;
 }
 
+#ifndef DISABLE_QTI_HOOKS  // TARGET_DISABLE_QTI_HOOKS: keep the AOSP layout/behaviour
 const AudioConfiguration BluetoothAudioSession::GetLeAudioConnectionMap() {
   std::lock_guard<std::recursive_mutex> guard(mutex_);
   if (!IsSessionReadyInternal()) {
@@ -373,6 +386,7 @@ const AudioConfiguration BluetoothAudioSession::GetLeAudioConnectionMap() {
   }
   return *leaudio_connection_map_;
 }
+#endif
 
 void BluetoothAudioSession::ReportAudioConfigChanged(
     const AudioConfiguration& audio_config) {
@@ -456,6 +470,7 @@ void BluetoothAudioSession::ReportAudioConfigChanged(
         return;
     }
 
+#ifndef DISABLE_QTI_HOOKS  // TARGET_DISABLE_QTI_HOOKS: keep the AOSP layout/behaviour
   if (is_streaming_) {
     if (audio_config_ == nullptr) {
       LOG(ERROR) << __func__ << " for SessionType=" << toString(session_type_)
@@ -497,6 +512,7 @@ void BluetoothAudioSession::ReportAudioConfigChanged(
     leaudio_connection_map_ =
         std::make_unique<AudioConfiguration>(audio_config);
   }
+#endif
 
   if (observers_.empty()) {
     LOG(WARNING) << __func__ << " - SessionType=" << toString(session_type_)
@@ -509,11 +525,14 @@ void BluetoothAudioSession::ReportAudioConfigChanged(
     LOG(INFO) << __func__ << " for SessionType=" << toString(session_type_)
               << ", bluetooth_audio=0x"
               << ::android::base::StringPrintf("%04x", cookie);
+#ifndef DISABLE_QTI_HOOKS  // TARGET_DISABLE_QTI_HOOKS: keep the AOSP layout/behaviour
     if (is_streaming_) {
       if (cb->soft_audio_configuration_changed_cb_ != nullptr) {
         cb->soft_audio_configuration_changed_cb_(cookie);
       }
-    } else if (cb->audio_configuration_changed_cb_ != nullptr) {
+    } else
+#endif
+    if (cb->audio_configuration_changed_cb_ != nullptr) {
       cb->audio_configuration_changed_cb_(cookie);
     }
   }
@@ -888,12 +907,14 @@ void BluetoothAudioSession::ReportControlStatus(bool start_resp, BluetoothAudioS
                      << " has NO port state observer";
         return;
     }
+#ifndef DISABLE_QTI_HOOKS  // TARGET_DISABLE_QTI_HOOKS: keep the AOSP layout/behaviour
     if (start_resp && status == BluetoothAudioStatus::SUCCESS) {
         is_streaming_ = true;
     } else if (!start_resp && (status == BluetoothAudioStatus::SUCCESS ||
                              status == BluetoothAudioStatus::RECONFIGURATION)) {
         is_streaming_ = false;
     }
+#endif
     for (auto& observer : observers_) {
         uint16_t cookie = observer.first;
         std::shared_ptr<PortStatusCallbacks> callback = observer.second;
